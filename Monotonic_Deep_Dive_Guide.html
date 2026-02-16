@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Monotonic Deep Dive — Visual Guide | Amaan Nirban</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&display=swap');
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:#06060c;color:#fff;display:flex;flex-direction:column;align-items:center;padding:30px 0;}
+        .page{width:880px;background:linear-gradient(170deg,#0d0d18,#10101e 50%,#0d0d15);border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);box-shadow:0 0 80px rgba(0,180,255,0.05);}
+
+        /* ===== HERO ===== */
+        .hero{padding:40px 44px 32px;text-align:center;position:relative;border-bottom:1px solid rgba(255,255,255,0.06);}
+        .badge{position:absolute;top:20px;right:20px;background:linear-gradient(135deg,#ff416c,#ff4b2b);color:#fff;padding:8px 18px;border-radius:20px;font-weight:900;font-size:12px;letter-spacing:1.2px;box-shadow:0 4px 20px rgba(255,65,108,0.35);}
+        .hero h1{font-size:44px;font-weight:900;line-height:1.12;margin-bottom:6px;}
+        .grad{background:linear-gradient(90deg,#00d4ff,#a371f7,#ff6bcb);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .hero p{font-size:16px;font-weight:700;color:#666;line-height:1.5;}
+        .hero p b{color:#ccc;font-weight:800;}
+        .hero p .cy{color:#00d4ff;font-weight:800;} .hero p .gn{color:#3fb950;font-weight:800;} .hero p .pu{color:#a371f7;font-weight:800;}
+
+        /* ===== SECTIONS ===== */
+        .sec{padding:32px 40px;border-bottom:1px solid rgba(255,255,255,0.06);}
+        .sec:last-of-type{border-bottom:none;}
+        .sec-h{display:flex;align-items:center;gap:14px;margin-bottom:24px;}
+        .sec-n{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;flex-shrink:0;}
+        .sec-t{font-size:23px;font-weight:900;letter-spacing:0.3px;}
+        .sec-sub{font-size:14px;font-weight:700;color:#666;margin-top:2px;}
+
+        /* Theme colors for sections */
+        .th-cy .sec-n{background:rgba(0,212,255,0.12);color:#00d4ff;border:2px solid rgba(0,212,255,0.3);}
+        .th-cy .sec-t{color:#00d4ff;}
+        .th-gn .sec-n{background:rgba(63,185,80,0.12);color:#3fb950;border:2px solid rgba(63,185,80,0.3);}
+        .th-gn .sec-t{color:#3fb950;}
+        .th-pu .sec-n{background:rgba(163,113,247,0.12);color:#a371f7;border:2px solid rgba(163,113,247,0.3);}
+        .th-pu .sec-t{color:#a371f7;}
+        .th-rd .sec-n{background:rgba(255,107,107,0.12);color:#ff6b6b;border:2px solid rgba(255,107,107,0.3);}
+        .th-rd .sec-t{color:#ff6b6b;}
+        .th-yw .sec-n{background:rgba(254,202,87,0.12);color:#feca57;border:2px solid rgba(254,202,87,0.3);}
+        .th-yw .sec-t{color:#feca57;}
+        .th-bl .sec-n{background:rgba(88,166,255,0.12);color:#58a6ff;border:2px solid rgba(88,166,255,0.3);}
+        .th-bl .sec-t{color:#58a6ff;}
+        .th-pk .sec-n{background:rgba(255,107,203,0.12);color:#ff6bcb;border:2px solid rgba(255,107,203,0.3);}
+        .th-pk .sec-t{color:#ff6bcb;}
+
+        /* ===== INTUITION BOXES ===== */
+        .why-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+        .why-card{border-radius:14px;padding:22px 24px;position:relative;overflow:hidden;}
+        .why-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+        .why-card.cy-card{background:rgba(0,212,255,0.04);border:1.5px solid rgba(0,212,255,0.15);}
+        .why-card.cy-card::before{background:linear-gradient(90deg,#00d4ff,#58a6ff);}
+        .why-card.pu-card{background:rgba(163,113,247,0.04);border:1.5px solid rgba(163,113,247,0.15);}
+        .why-card.pu-card::before{background:linear-gradient(90deg,#a371f7,#ff6bcb);}
+        .why-card.gn-card{background:rgba(63,185,80,0.04);border:1.5px solid rgba(63,185,80,0.15);}
+        .why-card.gn-card::before{background:linear-gradient(90deg,#3fb950,#00d4ff);}
+        .why-card.rd-card{background:rgba(255,107,107,0.04);border:1.5px solid rgba(255,107,107,0.15);}
+        .why-card.rd-card::before{background:linear-gradient(90deg,#ff6b6b,#feca57);}
+
+        .why-label{font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+        .why-label.cy{color:#00d4ff;} .why-label.pu{color:#a371f7;} .why-label.gn{color:#3fb950;} .why-label.rd{color:#ff6b6b;} .why-label.yw{color:#feca57;} .why-label.bl{color:#58a6ff;}
+        .why-title{font-size:18px;font-weight:900;color:#fff;margin-bottom:8px;}
+        .why-desc{font-size:13px;font-weight:600;color:#999;line-height:1.55;}
+        .why-desc b{color:#fff;font-weight:800;}
+        .why-desc .cy{color:#00d4ff;font-weight:800;} .why-desc .pu{color:#a371f7;font-weight:800;} .why-desc .gn{color:#3fb950;font-weight:800;} .why-desc .rd{color:#ff6b6b;font-weight:800;} .why-desc .yw{color:#feca57;font-weight:800;} .why-desc .bl{color:#58a6ff;font-weight:800;}
+
+        /* ===== ANALOGY BOX ===== */
+        .analogy{background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.08);border-radius:14px;padding:18px 22px;margin-top:16px;display:flex;align-items:flex-start;gap:16px;}
+        .analogy-icon{font-size:30px;flex-shrink:0;margin-top:2px;}
+        .analogy-text{font-size:13px;font-weight:700;color:#aaa;line-height:1.55;}
+        .analogy-text b{color:#fff;font-weight:900;}
+        .analogy-text .cy{color:#00d4ff;font-weight:800;} .analogy-text .pu{color:#a371f7;font-weight:800;} .analogy-text .gn{color:#3fb950;font-weight:800;} .analogy-text .rd{color:#ff6b6b;font-weight:800;} .analogy-text .yw{color:#feca57;font-weight:800;}
+
+        /* ===== VISUAL DIAGRAMS ===== */
+        .diagram{background:rgba(0,0,0,0.35);border-radius:14px;padding:20px 24px;margin:16px 0;border:1px solid rgba(255,255,255,0.05);}
+        .diagram-title{font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;text-align:center;}
+        .diagram-title.cy{color:#00d4ff;} .diagram-title.pu{color:#a371f7;} .diagram-title.gn{color:#3fb950;} .diagram-title.rd{color:#ff6b6b;} .diagram-title.yw{color:#feca57;} .diagram-title.bl{color:#58a6ff;}
+
+        /* Array cells */
+        .arr{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;}
+        .c{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;transition:all 0.3s;}
+        .c.dim{background:rgba(255,255,255,0.05);color:#444;border:2px solid rgba(255,255,255,0.08);}
+        .c.cy{background:rgba(0,212,255,0.2);color:#00d4ff;border:2px solid rgba(0,212,255,0.4);}
+        .c.cy.hi{background:rgba(0,212,255,0.4);border-color:#00d4ff;}
+        .c.pu{background:rgba(163,113,247,0.2);color:#a371f7;border:2px solid rgba(163,113,247,0.4);}
+        .c.pu.hi{background:rgba(163,113,247,0.4);border-color:#a371f7;}
+        .c.gn{background:rgba(63,185,80,0.2);color:#3fb950;border:2px solid rgba(63,185,80,0.4);}
+        .c.gn.hi{background:rgba(63,185,80,0.4);border-color:#3fb950;}
+        .c.rd{background:rgba(255,107,107,0.2);color:#ff6b6b;border:2px solid rgba(255,107,107,0.4);}
+        .c.rd.hi{background:rgba(255,107,107,0.4);border-color:#ff6b6b;}
+        .c.yw{background:rgba(254,202,87,0.2);color:#feca57;border:2px solid rgba(254,202,87,0.4);}
+        .c.yw.hi{background:rgba(254,202,87,0.4);border-color:#feca57;}
+        .c.pop{background:rgba(255,107,107,0.08);color:#ff6b6b;border:2px dashed rgba(255,107,107,0.25);opacity:0.6;}
+        .c.water{background:rgba(88,166,255,0.25);color:#58a6ff;border:2px solid rgba(88,166,255,0.4);}
+        .c-sm{width:30px;height:30px;font-size:12px;}
+        .c-xs{width:24px;height:24px;font-size:11px;}
+        .bracket{font-size:32px;font-weight:400;line-height:1;}
+        .arr-label{font-size:11px;font-weight:900;letter-spacing:0.5px;text-align:center;margin-top:6px;}
+
+        /* Step rows */
+        .steps{display:flex;flex-direction:column;gap:12px;margin-top:16px;}
+        .step{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;}
+        .step-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;flex-shrink:0;}
+        .step-num.cy{background:rgba(0,212,255,0.12);color:#00d4ff;border:2px solid rgba(0,212,255,0.3);}
+        .step-num.pu{background:rgba(163,113,247,0.12);color:#a371f7;border:2px solid rgba(163,113,247,0.3);}
+        .step-num.gn{background:rgba(63,185,80,0.12);color:#3fb950;border:2px solid rgba(63,185,80,0.3);}
+        .step-num.rd{background:rgba(255,107,107,0.12);color:#ff6b6b;border:2px solid rgba(255,107,107,0.3);}
+        .step-num.yw{background:rgba(254,202,87,0.12);color:#feca57;border:2px solid rgba(254,202,87,0.3);}
+        .step-body{background:rgba(255,255,255,0.025);border-radius:10px;padding:12px 16px;border:1px solid rgba(255,255,255,0.05);}
+        .step-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+        .step-row:last-child{margin-bottom:0;}
+        .step-text{font-size:13px;font-weight:700;color:#aaa;line-height:1.45;}
+        .step-text b{color:#fff;font-weight:900;}
+        .step-text .cy{color:#00d4ff;font-weight:800;} .step-text .pu{color:#a371f7;font-weight:800;} .step-text .gn{color:#3fb950;font-weight:800;} .step-text .rd{color:#ff6b6b;font-weight:800;} .step-text .yw{color:#feca57;font-weight:800;} .step-text .bl{color:#58a6ff;font-weight:800;}
+        .mini-deque{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:6px;vertical-align:middle;}
+        .mini-stack{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:6px;vertical-align:middle;}
+        .mini-arr{display:inline-flex;gap:3px;background:rgba(0,0,0,0.25);padding:3px 6px;border-radius:5px;vertical-align:middle;}
+        .result-tag{display:inline-block;font-size:12px;font-weight:900;padding:4px 12px;border-radius:8px;margin-top:4px;}
+        .result-tag.gn{background:rgba(63,185,80,0.15);color:#3fb950;}
+        .result-tag.cy{background:rgba(0,212,255,0.15);color:#00d4ff;}
+        .result-tag.yw{background:rgba(254,202,87,0.15);color:#feca57;}
+
+        /* ===== CODE BLOCKS ===== */
+        .code-block{background:rgba(0,0,0,0.5);border-radius:12px;padding:18px 20px;margin:16px 0;border-left:4px solid;font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;line-height:1.7;overflow-x:auto;}
+        .code-block.cy-border{border-color:#00d4ff;} .code-block.pu-border{border-color:#a371f7;} .code-block.gn-border{border-color:#3fb950;} .code-block.rd-border{border-color:#ff6b6b;} .code-block.yw-border{border-color:#feca57;}
+        .code-block .kw{color:#ff79c6;font-weight:700;} /* keywords */
+        .code-block .fn{color:#8be9fd;font-weight:700;} /* functions */
+        .code-block .str{color:#f1fa8c;} /* strings/values */
+        .code-block .cm{color:#555;font-weight:600;} /* comments */
+        .code-block .num{color:#bd93f9;} /* numbers */
+        .code-block .op{color:#ff79c6;} /* operators */
+        .code-block .var{color:#f8f8f2;font-weight:600;} /* variables */
+
+        /* Annotated code line */
+        .code-annotated{display:flex;flex-direction:column;gap:0;margin:16px 0;}
+        .ca-line{display:grid;grid-template-columns:1fr 260px;gap:0;min-height:32px;}
+        .ca-code{background:rgba(0,0,0,0.5);padding:6px 16px;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#f8f8f2;display:flex;align-items:center;line-height:1.5;}
+        .ca-line:first-child .ca-code{border-radius:10px 0 0 0;}
+        .ca-line:last-child .ca-code{border-radius:0 0 0 10px;}
+        .ca-note{padding:6px 14px;font-size:11.5px;font-weight:700;display:flex;align-items:center;line-height:1.4;}
+        .ca-line:first-child .ca-note{border-radius:0 10px 0 0;}
+        .ca-line:last-child .ca-note{border-radius:0 0 10px 0;}
+        .ca-note.cy{background:rgba(0,212,255,0.06);color:#00d4ff;border-left:2px solid rgba(0,212,255,0.3);}
+        .ca-note.pu{background:rgba(163,113,247,0.06);color:#a371f7;border-left:2px solid rgba(163,113,247,0.3);}
+        .ca-note.gn{background:rgba(63,185,80,0.06);color:#3fb950;border-left:2px solid rgba(63,185,80,0.3);}
+        .ca-note.rd{background:rgba(255,107,107,0.06);color:#ff6b6b;border-left:2px solid rgba(255,107,107,0.3);}
+        .ca-note.yw{background:rgba(254,202,87,0.06);color:#feca57;border-left:2px solid rgba(254,202,87,0.3);}
+        .ca-note.dim{background:rgba(255,255,255,0.02);color:#555;border-left:2px solid rgba(255,255,255,0.08);}
+        .ca-code .kw{color:#ff79c6;font-weight:700;} .ca-code .fn{color:#8be9fd;font-weight:700;} .ca-code .cm{color:#555;} .ca-code .num{color:#bd93f9;} .ca-code .str{color:#f1fa8c;}
+
+        /* ===== CALLOUT ===== */
+        .callout{border-radius:12px;padding:16px 20px;margin:16px 0;display:flex;align-items:flex-start;gap:14px;}
+        .callout.cy{background:rgba(0,212,255,0.05);border:1.5px solid rgba(0,212,255,0.15);}
+        .callout.pu{background:rgba(163,113,247,0.05);border:1.5px solid rgba(163,113,247,0.15);}
+        .callout.gn{background:rgba(63,185,80,0.05);border:1.5px solid rgba(63,185,80,0.15);}
+        .callout.rd{background:rgba(255,107,107,0.05);border:1.5px solid rgba(255,107,107,0.15);}
+        .callout.yw{background:rgba(254,202,87,0.05);border:1.5px solid rgba(254,202,87,0.15);}
+        .callout-icon{font-size:22px;flex-shrink:0;margin-top:1px;}
+        .callout-body{flex:1;}
+        .callout-title{font-size:14px;font-weight:900;margin-bottom:4px;}
+        .callout-title.cy{color:#00d4ff;} .callout-title.pu{color:#a371f7;} .callout-title.gn{color:#3fb950;} .callout-title.rd{color:#ff6b6b;} .callout-title.yw{color:#feca57;}
+        .callout-text{font-size:13px;font-weight:700;color:#999;line-height:1.5;}
+        .callout-text b{color:#fff;font-weight:900;}
+        .callout-text .cy{color:#00d4ff;font-weight:800;} .callout-text .pu{color:#a371f7;font-weight:800;} .callout-text .gn{color:#3fb950;font-weight:800;} .callout-text .rd{color:#ff6b6b;font-weight:800;} .callout-text .yw{color:#feca57;font-weight:800;}
+
+        /* ===== COMPARISON TABLE ===== */
+        .cmp-table{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0;border-radius:12px;overflow:hidden;}
+        .cmp-table th{background:rgba(255,255,255,0.06);padding:12px 16px;font-size:13px;font-weight:900;text-align:left;border-bottom:1px solid rgba(255,255,255,0.08);}
+        .cmp-table td{padding:10px 16px;font-size:13px;font-weight:700;color:#aaa;border-bottom:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);}
+        .cmp-table tr:last-child td{border-bottom:none;}
+        .cmp-table td b{color:#fff;font-weight:900;}
+        .cmp-table td .cy{color:#00d4ff;font-weight:800;} .cmp-table td .pu{color:#a371f7;font-weight:800;} .cmp-table td .gn{color:#3fb950;font-weight:800;} .cmp-table td .rd{color:#ff6b6b;font-weight:800;} .cmp-table td .yw{color:#feca57;font-weight:800;}
+
+        /* ===== BAR CHART (histogram visual) ===== */
+        .bars{display:flex;align-items:flex-end;justify-content:center;gap:3px;min-height:100px;}
+        .bar{display:flex;flex-direction:column;align-items:center;gap:2px;}
+        .bar-fill{width:36px;border-radius:6px 6px 0 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:12px;font-weight:900;min-height:10px;}
+        .bar-label{font-size:10px;font-weight:800;color:#666;}
+        .bar-fill.cy{background:rgba(0,212,255,0.3);color:#00d4ff;border:2px solid rgba(0,212,255,0.4);border-bottom:none;}
+        .bar-fill.pu{background:rgba(163,113,247,0.3);color:#a371f7;border:2px solid rgba(163,113,247,0.4);border-bottom:none;}
+        .bar-fill.gn{background:rgba(63,185,80,0.3);color:#3fb950;border:2px solid rgba(63,185,80,0.4);border-bottom:none;}
+        .bar-fill.rd{background:rgba(255,107,107,0.3);color:#ff6b6b;border:2px solid rgba(255,107,107,0.4);border-bottom:none;}
+        .bar-fill.yw{background:rgba(254,202,87,0.3);color:#feca57;border:2px solid rgba(254,202,87,0.4);border-bottom:none;}
+        .bar-fill.dim{background:rgba(255,255,255,0.06);color:#444;border:2px solid rgba(255,255,255,0.1);border-bottom:none;}
+        .bar-fill.water-fill{background:rgba(88,166,255,0.2);color:#58a6ff;border:2px solid rgba(88,166,255,0.3);border-bottom:none;}
+        .bar-base{width:100%;height:3px;background:rgba(255,255,255,0.15);border-radius:0 0 2px 2px;}
+
+        /* ===== PATTERN SECTION HEADER ===== */
+        .pat-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+        .pat-tag{font-size:11px;font-weight:900;padding:5px 14px;border-radius:10px;letter-spacing:0.5px;}
+        .pat-tag.cy{background:rgba(0,212,255,0.12);color:#00d4ff;} .pat-tag.pu{background:rgba(163,113,247,0.12);color:#a371f7;} .pat-tag.gn{background:rgba(63,185,80,0.12);color:#3fb950;} .pat-tag.rd{background:rgba(255,107,107,0.12);color:#ff6b6b;} .pat-tag.yw{background:rgba(254,202,87,0.12);color:#feca57;}
+
+        /* ===== FOOTER ===== */
+        .footer{padding:22px 40px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.06);}
+        .author{display:flex;align-items:center;gap:14px;}
+        .avatar{width:50px;height:50px;background:linear-gradient(135deg,#00d4ff,#a371f7);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#000;}
+        .author-name{font-size:17px;font-weight:900;}
+        .author-tag{font-size:12px;font-weight:800;color:#666;}
+        .author-tag span{color:#3fb950;}
+        .cta-group{display:flex;gap:10px;}
+        .cta{padding:12px 24px;border-radius:22px;font-weight:900;font-size:13px;border:none;cursor:pointer;}
+        .cta.save{background:rgba(63,185,80,0.12);border:2px solid rgba(63,185,80,0.35);color:#3fb950;}
+        .cta.follow{background:linear-gradient(90deg,#00d4ff,#a371f7);color:#000;}
+
+        /* utils */
+        .mt{margin-top:16px;} .mb{margin-bottom:16px;}
+        .center{text-align:center;}
+        .divider{height:1px;background:rgba(255,255,255,0.06);margin:20px 0;}
+        .flex-center{display:flex;align-items:center;justify-content:center;}
+        .gap-sm{gap:6px;} .gap-md{gap:12px;}
+        .full{grid-column:1/-1;}
+    </style>
+</head>
+<body>
+<div class="page">
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║                        HERO                              ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="hero">
+    <div class="badge">SAVE THIS</div>
+    <h1><span class="grad">Monotonic</span> Deep Dive</h1>
+    <p>
+        <b>Stack & Deque</b> — Visual explanations, dry runs, and annotated code.<br>
+        Learn <span class="cy">WHY</span> each choice is made, not just <span class="pu">WHAT</span> to do.
+    </p>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  SECTION 1: WHAT IS MONOTONIC & WHY IT EXISTS            ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-cy">
+    <div class="sec-h">
+        <div class="sec-n">1</div>
+        <div>
+            <div class="sec-t">What Does "Monotonic" Mean?</div>
+            <div class="sec-sub">The foundation — understanding the core idea before anything else</div>
+        </div>
+    </div>
+
+    <div class="why-desc" style="font-size:15px;line-height:1.7;color:#bbb;margin-bottom:18px;">
+        <b>Monotonic</b> = elements are always in <span class="cy">sorted order</span> (either always increasing or always decreasing). Every time a new element arrives, we <span class="rd">kick out</span> elements that break this order. This seems wasteful, but the kicked-out elements have <b>already served their purpose</b> — they'll never be useful again.
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title cy">DECREASING: Every new element must be ≤ back (or it kicks elements out)</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:30px;">
+            <div style="text-align:center;">
+                <div class="arr-label" style="color:#888;margin-bottom:6px;">Before: [9, 7, 5]</div>
+                <div class="arr">
+                    <div class="c c-sm cy hi">9</div>
+                    <div class="c c-sm cy">7</div>
+                    <div class="c c-sm cy">5</div>
+                </div>
+            </div>
+            <div style="text-align:center;">
+                <div class="arr-label" style="color:#3fb950;margin-bottom:6px;">Insert 8</div>
+                <div class="c c-sm gn hi" style="width:36px;">8</div>
+            </div>
+            <div style="font-size:22px;color:#666;">→</div>
+            <div style="text-align:center;">
+                <div class="arr-label" style="color:#888;margin-bottom:6px;">After: [9, 8]</div>
+                <div class="arr">
+                    <div class="c c-sm cy hi">9</div>
+                    <div class="c c-sm gn hi">8</div>
+                </div>
+                <div class="arr-label" style="color:#ff6b6b;margin-top:6px;">7 and 5 popped (8 > both)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="callout cy">
+        <div class="callout-icon">&#128161;</div>
+        <div class="callout-body">
+            <div class="callout-title cy">Why kick them out?</div>
+            <div class="callout-text">
+                If we need the <b>maximum</b>, why would we ever pick 7 or 5 when <span class="gn">8 exists</span> and arrived <b>later</b> (so it won't expire sooner)? Elements that are <b>both older AND smaller</b> are permanently useless. That's the core insight.
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  SECTION 2: WHY STACK vs WHY DEQUE                       ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-gn">
+    <div class="sec-h">
+        <div class="sec-n">2</div>
+        <div>
+            <div class="sec-t">Why Stack vs Why Deque?</div>
+            <div class="sec-sub">The #1 decision — understand it from first principles, not memorization</div>
+        </div>
+    </div>
+
+    <div class="why-grid">
+        <div class="why-card cy-card">
+            <div class="why-label cy">DEQUE — Double Ended Queue</div>
+            <div class="why-title">Elements EXPIRE</div>
+            <div class="why-desc">
+                When there's a <b>window</b> (fixed K or variable), old elements become invalid. We need to <span class="rd">remove from front</span> when they fall out of the window. A stack only lets you remove from the top — so we need a <span class="cy">deque</span> (remove from both ends).<br><br>
+                <b>Back:</b> maintain monotonic order (pop smaller/larger)<br>
+                <b>Front:</b> remove expired elements
+            </div>
+        </div>
+        <div class="why-card pu-card">
+            <div class="why-label pu">STACK — Single Ended</div>
+            <div class="why-title">Elements DON'T Expire</div>
+            <div class="why-desc">
+                When there's <b>no window</b>, elements never expire. Each element sits in the stack <span class="pu">waiting for its answer</span> (like "who is the next taller person?"). When a new element <span class="gn">satisfies the condition</span>, we pop and record the answer.<br><br>
+                We only ever remove from the <b>top</b> → stack is enough.
+            </div>
+        </div>
+    </div>
+
+    <div class="analogy">
+        <div class="analogy-icon">&#127970;</div>
+        <div class="analogy-text">
+            <b>Analogy:</b> Think of a <b>movie theater queue</b>. If there's a rule "leave after 10 min" (window), people need to exit from the <span class="cy">front</span> → <b>DEQUE</b>. If people just wait until their name is called and leave from wherever → <b>STACK</b> (last in, first checked).
+        </div>
+    </div>
+
+    <table class="cmp-table mt">
+        <tr>
+            <th style="width:160px;">Criteria</th>
+            <th><span style="color:#00d4ff">DEQUE</span></th>
+            <th><span style="color:#a371f7">STACK</span></th>
+        </tr>
+        <tr>
+            <td><b>Window?</b></td>
+            <td><span class="gn">Yes</span> — elements expire</td>
+            <td><span class="rd">No</span> — no expiry</td>
+        </tr>
+        <tr>
+            <td><b>Remove from</b></td>
+            <td><span class="cy">Front</span> (expired) + <span class="rd">Back</span> (maintain order)</td>
+            <td><span class="pu">Top</span> only (when answered)</td>
+        </tr>
+        <tr>
+            <td><b>Answer at</b></td>
+            <td><span class="cy">Front</span> = current max/min</td>
+            <td><span class="pu">Current element</span> = answer for popped</td>
+        </tr>
+        <tr>
+            <td><b>Problem signal</b></td>
+            <td>"max/min in <b>every window</b>"</td>
+            <td>"<b>next</b> greater/smaller element"</td>
+        </tr>
+        <tr>
+            <td><b>Stores</b></td>
+            <td><span class="cy">Indices</span> (to check expiry)</td>
+            <td><span class="pu">Indices</span> (to compute distance/width)</td>
+        </tr>
+    </table>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  SECTION 3: WHY INCREASING vs DECREASING                 ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-pu">
+    <div class="sec-h">
+        <div class="sec-n">3</div>
+        <div>
+            <div class="sec-t">Why Increasing vs Decreasing?</div>
+            <div class="sec-sub">The direction depends on WHAT you're looking for</div>
+        </div>
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title pu">THE SIMPLE RULE</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+            <div style="text-align:center;">
+                <div style="font-size:16px;font-weight:900;color:#ff6b6b;margin-bottom:12px;">DECREASING → Find MAX</div>
+                <div class="arr" style="margin-bottom:8px;">
+                    <div class="c c-sm rd hi">9</div>
+                    <div class="c c-sm rd">7</div>
+                    <div class="c c-sm rd">5</div>
+                    <div class="c c-sm rd">3</div>
+                </div>
+                <div style="font-size:12px;font-weight:800;color:#888;line-height:1.5;">
+                    Front is always the <span style="color:#ff6b6b;font-weight:900;">BIGGEST</span><br>
+                    Because we <span style="color:#ff6b6b;font-weight:900;">kicked out</span> everything smaller at back
+                </div>
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:16px;font-weight:900;color:#3fb950;margin-bottom:12px;">INCREASING → Find MIN</div>
+                <div class="arr" style="margin-bottom:8px;">
+                    <div class="c c-sm gn hi">1</div>
+                    <div class="c c-sm gn">3</div>
+                    <div class="c c-sm gn">5</div>
+                    <div class="c c-sm gn">9</div>
+                </div>
+                <div style="font-size:12px;font-weight:800;color:#888;line-height:1.5;">
+                    Front is always the <span style="color:#3fb950;font-weight:900;">SMALLEST</span><br>
+                    Because we <span style="color:#3fb950;font-weight:900;">kicked out</span> everything larger at back
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="callout pu">
+        <div class="callout-icon">&#129504;</div>
+        <div class="callout-body">
+            <div class="callout-title pu">Think of it this way</div>
+            <div class="callout-text">
+                <b>Decreasing</b> = the "big boss" stays at front. Anyone weaker who arrives later <span class="rd">can't displace</span> the boss. Only a <b>bigger boss</b> can kick everyone out.<br>
+                <b>Increasing</b> = the "smallest" stays at front. Anyone taller who arrives is fine. Only someone <b>shorter</b> causes evictions.
+            </div>
+        </div>
+    </div>
+
+    <div class="why-grid mt">
+        <div class="why-card rd-card">
+            <div class="why-label rd">DECREASING STACK</div>
+            <div class="why-title">→ Next Greater Element</div>
+            <div class="why-desc">
+                Stack holds elements in decreasing order. Each element is <b>waiting</b> for something <span class="gn">bigger</span> to arrive. When a bigger element comes → it's the <span class="gn">Next Greater Element</span> for everyone it pops.
+            </div>
+        </div>
+        <div class="why-card gn-card">
+            <div class="why-label gn">INCREASING STACK</div>
+            <div class="why-title">→ Next Smaller Element</div>
+            <div class="why-desc">
+                Stack holds elements in increasing order. Each element is <b>waiting</b> for something <span class="rd">smaller</span> to arrive. When a smaller element comes → it's the <span class="rd">Next Smaller Element</span> / <span class="rd">boundary</span> for everyone it pops.
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  SECTION 4: WHY FIXED vs VARIABLE WINDOW                 ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-bl">
+    <div class="sec-h">
+        <div class="sec-n">4</div>
+        <div>
+            <div class="sec-t">Why Fixed vs Variable Window?</div>
+            <div class="sec-sub">Both use deque, but the shrinking logic is fundamentally different</div>
+        </div>
+    </div>
+
+    <div class="why-grid">
+        <div class="why-card cy-card">
+            <div class="why-label bl">FIXED WINDOW (size K)</div>
+            <div class="why-title">Expiry = Index Based</div>
+            <div class="why-desc">
+                Window size is <b>given</b> (e.g., K=3). An element at index <span class="cy">i</span> expires when current index reaches <span class="rd">i + K</span>. We check the <span class="cy">front</span> of deque: if its index is out of range, pop it.<br><br>
+                <b>Order:</b> <span class="rd">REMOVE</span> (expired at front) → <span class="gn">EXPAND</span> (maintain order at back) → <span class="bl">RECORD</span> (front = answer)
+            </div>
+        </div>
+        <div class="why-card gn-card">
+            <div class="why-label gn">VARIABLE WINDOW</div>
+            <div class="why-title">Expiry = Condition Based</div>
+            <div class="why-desc">
+                No fixed K. Window shrinks when a <b>condition breaks</b> (e.g., max - min > limit). We use <span class="gn">two deques</span> (one for max, one for min) and shrink left pointer until condition is valid again.<br><br>
+                <b>Order:</b> <span class="gn">EXPAND</span> (add to both deques) → <span class="rd">SHRINK</span> (while condition violated, L++) → <span class="bl">UPDATE</span> (window size)
+            </div>
+        </div>
+    </div>
+
+    <div class="diagram mt">
+        <div class="diagram-title bl">FIXED: Element expires by INDEX position</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:4px;">
+                <div class="c dim" style="opacity:0.35;position:relative;"><span style="font-size:13px">1</span><span style="position:absolute;top:-14px;font-size:9px;color:#ff6b6b;font-weight:900;">expired</span></div>
+                <span class="bracket" style="color:#58a6ff">[</span>
+                <div class="c cy">3</div>
+                <div class="c cy">-1</div>
+                <div class="c cy hi">5</div>
+                <span class="bracket" style="color:#58a6ff">]</span>
+                <div class="c dim">2</div>
+                <div class="c dim">6</div>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:#888;">Window K=3. Index 0 (value 1) is <span style="color:#ff6b6b;font-weight:900;">expired</span> — must be popped from front if still there.</div>
+        </div>
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title gn">VARIABLE: Window shrinks when CONDITION breaks</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:4px;">
+                <span class="bracket" style="color:#3fb950">[</span>
+                <div class="c gn">8</div>
+                <div class="c gn">2</div>
+                <div class="c gn">4</div>
+                <div class="c gn hi">9</div>
+                <span class="bracket" style="color:#3fb950">]</span>
+                <div class="c dim">...</div>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:#888;">max=9, min=2 → diff=7. If limit=5 → <span style="color:#ff6b6b;font-weight:900;">condition breaks!</span> Shrink L until max-min ≤ 5.</div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  PATTERN A: DECREASING DEQUE + FIXED WINDOW (LC 239)     ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-cy">
+    <div class="sec-h">
+        <div class="sec-n">A</div>
+        <div>
+            <div class="sec-t">Pattern: Decreasing Deque + Fixed Window</div>
+            <div class="sec-sub">LC 239 — Sliding Window Maximum</div>
+        </div>
+    </div>
+
+    <div class="pat-header">
+        <div style="font-size:14px;font-weight:800;color:#aaa;">Array: <b style="color:#fff">[1, 3, -1, -3, 5, 3]</b>, K = 3</div>
+        <div class="pat-tag cy">DEQUE · FIXED · DECREASING</div>
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title cy">STEP-BY-STEP DRY RUN</div>
+        <div class="steps">
+            <!-- Step 1 -->
+            <div class="step">
+                <div class="step-num cy">1</div>
+                <div class="step-body">
+                    <div class="step-row">
+                        <div class="step-text"><b>i=0, val=1</b> → Deque empty, push 0</div>
+                    </div>
+                    <div class="step-row">
+                        <span style="font-size:11px;font-weight:800;color:#666;">deque:</span>
+                        <div class="mini-deque"><div class="c c-xs cy">0</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">(index 0 → val 1)</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Step 2 -->
+            <div class="step">
+                <div class="step-num cy">2</div>
+                <div class="step-body">
+                    <div class="step-row">
+                        <div class="step-text"><b>i=1, val=3</b> → <span class="rd">Back is index 0 (val 1)</span>. 1 ≤ 3 → pop! Push 1</div>
+                    </div>
+                    <div class="step-row">
+                        <span style="font-size:11px;font-weight:800;color:#666;">deque:</span>
+                        <div class="mini-deque"><div class="c c-xs cy hi">1</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">(index 1 → val 3)</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Step 3 -->
+            <div class="step">
+                <div class="step-num cy">3</div>
+                <div class="step-body">
+                    <div class="step-row">
+                        <div class="step-text"><b>i=2, val=-1</b> → Back is index 1 (val 3). -1 < 3 → <span class="gn">keep, just push</span>. <b>i ≥ k-1</b> → record!</div>
+                    </div>
+                    <div class="step-row">
+                        <span style="font-size:11px;font-weight:800;color:#666;">deque:</span>
+                        <div class="mini-deque"><div class="c c-xs cy hi">1</div><div class="c c-xs cy">2</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">front=1 (val 3)</span>
+                        <span class="result-tag gn">ans = [3]</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Step 4 -->
+            <div class="step">
+                <div class="step-num cy">4</div>
+                <div class="step-body">
+                    <div class="step-row">
+                        <div class="step-text"><b>i=3, val=-3</b> → Check front: index 1 ≥ 3-3=0 ✓ (not expired). Back val -1 > -3 → keep, push</div>
+                    </div>
+                    <div class="step-row">
+                        <span style="font-size:11px;font-weight:800;color:#666;">deque:</span>
+                        <div class="mini-deque"><div class="c c-xs cy hi">1</div><div class="c c-xs cy">2</div><div class="c c-xs cy">3</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">front=1 (val 3)</span>
+                        <span class="result-tag gn">ans = [3, 3]</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Step 5 -->
+            <div class="step">
+                <div class="step-num cy">5</div>
+                <div class="step-body">
+                    <div class="step-row">
+                        <div class="step-text"><b>i=4, val=5</b> → Check front: index 1 < 4-3+1=2 → <span class="rd">EXPIRED! Pop front</span>. Then back val -3 ≤ 5, -1 ≤ 5 → <span class="rd">pop all!</span> Push 4</div>
+                    </div>
+                    <div class="step-row">
+                        <span style="font-size:11px;font-weight:800;color:#666;">deque:</span>
+                        <div class="mini-deque"><div class="c c-xs cy hi">4</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">front=4 (val 5)</span>
+                        <span class="result-tag gn">ans = [3, 3, 5]</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Step 6 -->
+            <div class="step">
+                <div class="step-num cy">6</div>
+                <div class="step-body">
+                    <div class="step-row">
+                        <div class="step-text"><b>i=5, val=3</b> → Front index 4 ≥ 5-3+1=3 ✓. Back val 5 > 3 → keep, push</div>
+                    </div>
+                    <div class="step-row">
+                        <span style="font-size:11px;font-weight:800;color:#666;">deque:</span>
+                        <div class="mini-deque"><div class="c c-xs cy hi">4</div><div class="c c-xs cy">5</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">front=4 (val 5)</span>
+                        <span class="result-tag gn">ans = [3, 3, 5, 5]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Annotated Code -->
+    <div style="font-size:14px;font-weight:900;color:#00d4ff;margin:18px 0 10px;">ANNOTATED CODE — Every Line Explained</div>
+    <div class="code-annotated">
+        <div class="ca-line"><div class="ca-code"><span class="kw">deque</span>&lt;<span class="kw">int</span>&gt; dq;</div><div class="ca-note cy">Stores INDICES, not values</div></div>
+        <div class="ca-line"><div class="ca-code"><span class="kw">for</span>(<span class="kw">int</span> i = <span class="num">0</span>; i &lt; n; i++) {</div><div class="ca-note dim">Process each element once</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="cm">// STEP 1: Remove expired from front</span></div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">if</span>(!dq.empty() && dq.<span class="fn">front</span>() &lt;= i-k)</div><div class="ca-note rd">Front index out of window? Remove it!</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;dq.<span class="fn">pop_front</span>();</div><div class="ca-note rd">Only deque can do this — stack can't</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="cm">// STEP 2: Maintain decreasing order</span></div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">while</span>(!dq.empty() && a[dq.<span class="fn">back</span>()] &lt;= a[i])</div><div class="ca-note yw">Back is smaller? Useless! Kick it out</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;dq.<span class="fn">pop_back</span>();</div><div class="ca-note yw">New element is better AND newer</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;dq.<span class="fn">push_back</span>(i);</div><div class="ca-note gn">Add current index to deque</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="cm">// STEP 3: Record answer</span></div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">if</span>(i >= k-<span class="num">1</span>)</div><div class="ca-note cy">Window is fully formed?</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;ans.push(a[dq.<span class="fn">front</span>()])</div><div class="ca-note cy">Front of deque = MAX of current window</div></div>
+        <div class="ca-line"><div class="ca-code">}</div><div class="ca-note dim"></div></div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  PATTERN B: TWO DEQUES + VARIABLE WINDOW (LC 1438)       ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-gn">
+    <div class="sec-h">
+        <div class="sec-n">B</div>
+        <div>
+            <div class="sec-t">Pattern: Two Deques + Variable Window</div>
+            <div class="sec-sub">LC 1438 — Longest Subarray With Abs Diff ≤ Limit</div>
+        </div>
+    </div>
+
+    <div class="pat-header">
+        <div style="font-size:14px;font-weight:800;color:#aaa;">Array: <b style="color:#fff">[8, 2, 4, 7]</b>, Limit = 4</div>
+        <div class="pat-tag gn">DEQUE · VARIABLE · TWO DEQUES</div>
+    </div>
+
+    <div class="callout gn" style="margin-top:0;">
+        <div class="callout-icon">&#128270;</div>
+        <div class="callout-body">
+            <div class="callout-title gn">Why TWO deques?</div>
+            <div class="callout-text">
+                We need to know <b>both</b> the max AND min in current window to check if <span class="rd">max - min ≤ limit</span>. One <span class="rd">decreasing deque</span> tracks the max (front), one <span class="gn">increasing deque</span> tracks the min (front). Both are maintained simultaneously.
+            </div>
+        </div>
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title gn">STEP-BY-STEP DRY RUN</div>
+        <div class="steps">
+            <div class="step">
+                <div class="step-num gn">1</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=0, val=8</b> → L=0. Push to both deques.</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#ff6b6b;">maxDq↓:</span>
+                        <div class="mini-deque"><div class="c c-xs rd">8</div></div>
+                        <span style="font-size:11px;font-weight:800;color:#3fb950;margin-left:8px;">minDq↑:</span>
+                        <div class="mini-deque"><div class="c c-xs gn">8</div></div>
+                        <span style="font-size:11px;color:#888;font-weight:700;">max-min = 0 ≤ 4 ✓ | len = 1</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num gn">2</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=1, val=2</b> → Push to both. maxDq: 8 > 2 (keep). minDq: <span class="rd">8 ≥ 2 → pop 8</span>, push 2.</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#ff6b6b;">maxDq↓:</span>
+                        <div class="mini-deque"><div class="c c-xs rd">8</div><div class="c c-xs rd">2</div></div>
+                        <span style="font-size:11px;font-weight:800;color:#3fb950;margin-left:8px;">minDq↑:</span>
+                        <div class="mini-deque"><div class="c c-xs gn">2</div></div>
+                        <span style="font-size:11px;color:#888;font-weight:700;">max-min = <span style="color:#ff6b6b">6 > 4</span> ✗ → <b style="color:#fff">SHRINK</b></span>
+                    </div>
+                    <div class="step-text" style="margin-top:4px;"><span class="rd">L++</span> → L=1. maxDq front is idx 0 → <span class="rd">expired, pop front</span>. Now max=2, min=2, diff=0 ≤ 4 ✓</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num gn">3</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=2, val=4</b> → maxDq: <span class="rd">2 ≤ 4 → pop</span>, push 4. minDq: 2 < 4, keep, push 4.</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#ff6b6b;">maxDq↓:</span>
+                        <div class="mini-deque"><div class="c c-xs rd">4</div></div>
+                        <span style="font-size:11px;font-weight:800;color:#3fb950;margin-left:8px;">minDq↑:</span>
+                        <div class="mini-deque"><div class="c c-xs gn">2</div><div class="c c-xs gn">4</div></div>
+                        <span style="font-size:11px;color:#888;font-weight:700;">max-min = 2 ≤ 4 ✓ | len = 2</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num gn">4</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=3, val=7</b> → maxDq: <span class="rd">4 ≤ 7 → pop</span>, push 7. minDq: 4 < 7 → keep, push 7.</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#ff6b6b;">maxDq↓:</span>
+                        <div class="mini-deque"><div class="c c-xs rd">7</div></div>
+                        <span style="font-size:11px;font-weight:800;color:#3fb950;margin-left:8px;">minDq↑:</span>
+                        <div class="mini-deque"><div class="c c-xs gn">2</div><div class="c c-xs gn">4</div><div class="c c-xs gn">7</div></div>
+                        <span style="font-size:11px;color:#888;font-weight:700;">max-min = <span style="color:#ff6b6b">5 > 4</span> ✗ → <b style="color:#fff">SHRINK</b></span>
+                    </div>
+                    <div class="step-text" style="margin-top:4px;"><span class="rd">L++</span> → L=2. minDq front idx 1 < L → <span class="rd">pop</span>. Now max=7, min=4, diff=3 ≤ 4 ✓ | len=2</div>
+                    <div class="result-tag gn" style="margin-top:6px;">Answer = max(1, 2, 2, 2) = 2</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="font-size:14px;font-weight:900;color:#3fb950;margin:18px 0 10px;">ANNOTATED CODE — Every Line Explained</div>
+    <div class="code-annotated">
+        <div class="ca-line"><div class="ca-code"><span class="kw">deque</span>&lt;<span class="kw">int</span>&gt; maxDq, minDq;</div><div class="ca-note gn">Two deques: one for max, one for min</div></div>
+        <div class="ca-line"><div class="ca-code"><span class="kw">int</span> L = <span class="num">0</span>, ans = <span class="num">0</span>;</div><div class="ca-note dim">L = left pointer of variable window</div></div>
+        <div class="ca-line"><div class="ca-code"><span class="kw">for</span>(<span class="kw">int</span> R = <span class="num">0</span>; R &lt; n; R++) {</div><div class="ca-note dim">R = right pointer, always expands</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="cm">// Maintain decreasing maxDq</span></div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">while</span>(!maxDq.empty()&&a[maxDq.<span class="fn">back</span>()]&lt;=a[R])</div><div class="ca-note rd">Kick smaller — new elem is bigger</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;maxDq.<span class="fn">pop_back</span>();</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;maxDq.<span class="fn">push_back</span>(R);</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="cm">// Maintain increasing minDq</span></div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">while</span>(!minDq.empty()&&a[minDq.<span class="fn">back</span>()]>=a[R])</div><div class="ca-note gn">Kick larger — new elem is smaller</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;minDq.<span class="fn">pop_back</span>();</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;minDq.<span class="fn">push_back</span>(R);</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="cm">// SHRINK while condition violated</span></div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">while</span>(a[maxDq.<span class="fn">front</span>()]-a[minDq.<span class="fn">front</span>()]>limit){</div><div class="ca-note yw">max - min > limit? Shrink!</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;L++;</div><div class="ca-note rd">Move left pointer forward</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span>(maxDq.<span class="fn">front</span>() &lt; L) maxDq.<span class="fn">pop_front</span>();</div><div class="ca-note rd">Remove expired from maxDq</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span>(minDq.<span class="fn">front</span>() &lt; L) minDq.<span class="fn">pop_front</span>();</div><div class="ca-note rd">Remove expired from minDq</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;}</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;ans = <span class="fn">max</span>(ans, R - L + <span class="num">1</span>);</div><div class="ca-note gn">Update longest valid window</div></div>
+        <div class="ca-line"><div class="ca-code">}</div><div class="ca-note dim"></div></div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  PATTERN C: DECREASING STACK - NGE (LC 739)              ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-rd">
+    <div class="sec-h">
+        <div class="sec-n">C</div>
+        <div>
+            <div class="sec-t">Pattern: Decreasing Stack → Next Greater</div>
+            <div class="sec-sub">LC 739 — Daily Temperatures</div>
+        </div>
+    </div>
+
+    <div class="pat-header">
+        <div style="font-size:14px;font-weight:800;color:#aaa;">Temps: <b style="color:#fff">[73, 74, 75, 71, 69, 76]</b></div>
+        <div class="pat-tag rd">STACK · DECREASING · NGE</div>
+    </div>
+
+    <div class="callout rd" style="margin-top:0;">
+        <div class="callout-icon">&#127777;&#65039;</div>
+        <div class="callout-body">
+            <div class="callout-title rd">The "Waiting" Mental Model</div>
+            <div class="callout-text">
+                Each temperature sits in the stack <b>waiting for a warmer day</b>. The stack stays decreasing (colder temps stack up). When a <span class="gn">warmer day</span> arrives, it <b>answers</b> everyone colder than it by popping them. The answer = <span class="cy">distance</span> (current index - popped index).
+            </div>
+        </div>
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title rd">VISUAL DRY RUN — WATCH THE STACK</div>
+
+        <div style="display:flex;gap:5px;justify-content:center;margin-bottom:16px;">
+            <div class="c rd">73</div><div class="c rd">74</div><div class="c rd">75</div><div class="c rd">71</div><div class="c rd">69</div><div class="c rd">76</div>
+        </div>
+
+        <div class="steps">
+            <div class="step">
+                <div class="step-num rd">1</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=0, temp=73</b> → Stack empty, push. <span class="pu">73 waits for warmer.</span></div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#666;">stack:</span>
+                        <div class="mini-stack"><div class="c c-xs rd">0</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">[73 waiting...]</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num rd">2</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=1, temp=74</b> → 74 > 73 → <span class="gn">POP index 0!</span> Answer for 73 = 1-0 = <b>1 day</b></div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#666;">stack:</span>
+                        <div class="mini-stack"><div class="c c-xs rd">1</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">[74 waiting...]</span>
+                        <span class="result-tag gn">ans[0] = 1</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num rd">3</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=2, temp=75</b> → 75 > 74 → <span class="gn">POP index 1!</span> Answer for 74 = 2-1 = <b>1 day</b></div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#666;">stack:</span>
+                        <div class="mini-stack"><div class="c c-xs rd">2</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">[75 waiting...]</span>
+                        <span class="result-tag gn">ans[1] = 1</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num rd">4</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=3, temp=71</b> → 71 < 75 → <span class="yw">don't pop, just push</span>. Stack is now [75, 71] (decreasing ✓)</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#666;">stack:</span>
+                        <div class="mini-stack"><div class="c c-xs rd">2</div><div class="c c-xs rd">3</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">[75, 71 both waiting...]</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num rd">5</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=4, temp=69</b> → 69 < 71 → push. Stack: [75, 71, 69] (decreasing ✓)</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#666;">stack:</span>
+                        <div class="mini-stack"><div class="c c-xs rd">2</div><div class="c c-xs rd">3</div><div class="c c-xs rd">4</div></div>
+                        <span style="font-size:11px;font-weight:700;color:#555;">[75, 71, 69 all waiting...]</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num rd">6</div>
+                <div class="step-body">
+                    <div class="step-text"><b>i=5, temp=76</b> → 76 > 69 → <span class="gn">POP 4!</span> (69→76 = 1 day). 76 > 71 → <span class="gn">POP 3!</span> (71→76 = 2 days). 76 > 75 → <span class="gn">POP 2!</span> (75→76 = 3 days)</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span style="font-size:11px;font-weight:800;color:#666;">stack:</span>
+                        <div class="mini-stack"><div class="c c-xs rd">5</div></div>
+                        <span class="result-tag gn">ans[4]=1, ans[3]=2, ans[2]=3</span>
+                    </div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <span class="result-tag cy">Final: [1, 1, 3, 2, 1, 0]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="font-size:14px;font-weight:900;color:#ff6b6b;margin:18px 0 10px;">ANNOTATED CODE — Every Line Explained</div>
+    <div class="code-annotated">
+        <div class="ca-line"><div class="ca-code"><span class="kw">stack</span>&lt;<span class="kw">int</span>&gt; stk;</div><div class="ca-note rd">Stores indices of "waiting" temps</div></div>
+        <div class="ca-line"><div class="ca-code"><span class="kw">vector</span>&lt;<span class="kw">int</span>&gt; ans(n, <span class="num">0</span>);</div><div class="ca-note dim">Default 0 (no warmer day found)</div></div>
+        <div class="ca-line"><div class="ca-code"><span class="kw">for</span>(<span class="kw">int</span> i = <span class="num">0</span>; i &lt; n; i++) {</div><div class="ca-note dim">Scan left to right</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">while</span>(!stk.empty() && t[stk.<span class="fn">top</span>()] &lt; t[i]) {</div><div class="ca-note yw">Current is WARMER than top?</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;ans[stk.<span class="fn">top</span>()] = i - stk.<span class="fn">top</span>();</div><div class="ca-note gn">Distance = current idx - waiting idx</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;stk.<span class="fn">pop</span>();</div><div class="ca-note gn">Answered! Remove from stack</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;}</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;stk.<span class="fn">push</span>(i);</div><div class="ca-note rd">Current starts waiting for its answer</div></div>
+        <div class="ca-line"><div class="ca-code">}</div><div class="ca-note dim">Remaining in stack → no warmer day (0)</div></div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  PATTERN D: INCREASING STACK - BOUNDARIES (LC 84)        ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-yw">
+    <div class="sec-h">
+        <div class="sec-n">D</div>
+        <div>
+            <div class="sec-t">Pattern: Increasing Stack → Boundaries</div>
+            <div class="sec-sub">LC 84 — Largest Rectangle in Histogram</div>
+        </div>
+    </div>
+
+    <div class="pat-header">
+        <div style="font-size:14px;font-weight:800;color:#aaa;">Heights: <b style="color:#fff">[2, 1, 5, 6, 2, 3]</b></div>
+        <div class="pat-tag yw">STACK · INCREASING · BOUNDARIES</div>
+    </div>
+
+    <div class="callout yw" style="margin-top:0;">
+        <div class="callout-icon">&#128200;</div>
+        <div class="callout-body">
+            <div class="callout-title yw">Why INCREASING stack for this problem?</div>
+            <div class="callout-text">
+                Each bar can extend left and right until it hits a <b>shorter bar</b> (its boundary). An <span class="gn">increasing</span> stack ensures that when we pop a bar, the <b>current element = right boundary</b> (first shorter on right) and <b>new stack top = left boundary</b> (first shorter on left). Width = <span class="cy">right - left - 1</span>.
+            </div>
+        </div>
+    </div>
+
+    <!-- Histogram visual -->
+    <div class="diagram">
+        <div class="diagram-title yw">HISTOGRAM VISUALIZATION</div>
+        <div class="bars">
+            <div class="bar">
+                <div class="bar-fill yw" style="height:40px;">2</div>
+                <div class="bar-base"></div>
+                <div class="bar-label">i=0</div>
+            </div>
+            <div class="bar">
+                <div class="bar-fill yw" style="height:20px;">1</div>
+                <div class="bar-base"></div>
+                <div class="bar-label">i=1</div>
+            </div>
+            <div class="bar">
+                <div class="bar-fill yw" style="height:100px;">5</div>
+                <div class="bar-base"></div>
+                <div class="bar-label">i=2</div>
+            </div>
+            <div class="bar">
+                <div class="bar-fill yw" style="height:120px;">6</div>
+                <div class="bar-base"></div>
+                <div class="bar-label">i=3</div>
+            </div>
+            <div class="bar">
+                <div class="bar-fill yw" style="height:40px;">2</div>
+                <div class="bar-base"></div>
+                <div class="bar-label">i=4</div>
+            </div>
+            <div class="bar">
+                <div class="bar-fill yw" style="height:60px;">3</div>
+                <div class="bar-base"></div>
+                <div class="bar-label">i=5</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="diagram">
+        <div class="diagram-title yw">KEY MOMENT: i=4 (height=2) TRIGGERS POPS</div>
+        <div class="steps">
+            <div class="step">
+                <div class="step-num yw">1</div>
+                <div class="step-body">
+                    <div class="step-text">Stack before: <span class="yw">[1, 2, 3]</span> → heights [1, 5, 6] (increasing ✓). Now <b>height 2</b> arrives — shorter than 6!</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num yw">2</div>
+                <div class="step-body">
+                    <div class="step-text"><b>Pop index 3 (h=6):</b> Right boundary = i=4. Left boundary = new top = index 2. Width = 4-2-1 = <span class="cy">1</span>. Area = 6×1 = <span class="gn">6</span></div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <div class="bars" style="min-height:auto;">
+                            <div class="bar"><div class="bar-fill dim" style="height:20px;width:28px;font-size:10px">1</div></div>
+                            <div class="bar"><div class="bar-fill dim" style="height:50px;width:28px;font-size:10px">5</div></div>
+                            <div class="bar"><div class="bar-fill gn" style="height:60px;width:28px;font-size:10px;border:2px solid #3fb950">6</div></div>
+                            <div class="bar"><div class="bar-fill dim" style="height:20px;width:28px;font-size:10px">2</div></div>
+                        </div>
+                        <span style="font-size:12px;font-weight:800;color:#888;">← 6×1 = 6</span>
+                    </div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num yw">3</div>
+                <div class="step-body">
+                    <div class="step-text"><b>Pop index 2 (h=5):</b> Right boundary = i=4. Left boundary = new top = index 1. Width = 4-1-1 = <span class="cy">2</span>. Area = 5×2 = <span class="gn">10</span> ★ MAX!</div>
+                    <div class="step-row" style="margin-top:4px;">
+                        <div class="bars" style="min-height:auto;">
+                            <div class="bar"><div class="bar-fill dim" style="height:20px;width:28px;font-size:10px">1</div></div>
+                            <div class="bar"><div class="bar-fill gn" style="height:50px;width:28px;font-size:10px;border:2px solid #3fb950">5</div></div>
+                            <div class="bar"><div class="bar-fill gn" style="height:50px;width:28px;font-size:10px;border:2px solid #3fb950">6</div></div>
+                            <div class="bar"><div class="bar-fill dim" style="height:20px;width:28px;font-size:10px">2</div></div>
+                        </div>
+                        <span style="font-size:12px;font-weight:800;color:#3fb950;">← 5×2 = 10 ★</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="font-size:14px;font-weight:900;color:#feca57;margin:18px 0 10px;">ANNOTATED CODE — Every Line Explained</div>
+    <div class="code-annotated">
+        <div class="ca-line"><div class="ca-code"><span class="kw">stack</span>&lt;<span class="kw">int</span>&gt; stk;</div><div class="ca-note yw">Stores indices in increasing height order</div></div>
+        <div class="ca-line"><div class="ca-code"><span class="kw">int</span> ans = <span class="num">0</span>;</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code"><span class="kw">for</span>(<span class="kw">int</span> i = <span class="num">0</span>; i &lt;= n; i++) {</div><div class="ca-note yw">i=n triggers final cleanup (h=0)</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">int</span> h = (i == n) ? <span class="num">0</span> : heights[i];</div><div class="ca-note yw">Virtual bar of height 0 flushes stack</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;<span class="kw">while</span>(!stk.empty() && heights[stk.<span class="fn">top</span>()] > h) {</div><div class="ca-note rd">Found right boundary (shorter bar)!</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">int</span> pH = heights[stk.<span class="fn">top</span>()];</div><div class="ca-note cy">Popped bar's height</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;stk.<span class="fn">pop</span>();</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">int</span> w = stk.empty() ? i : i-stk.<span class="fn">top</span>()-<span class="num">1</span>;</div><div class="ca-note cy">Width = right - left - 1</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;&nbsp;&nbsp;ans = <span class="fn">max</span>(ans, pH * w);</div><div class="ca-note gn">Update max area</div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;}</div><div class="ca-note dim"></div></div>
+        <div class="ca-line"><div class="ca-code">&nbsp;&nbsp;stk.<span class="fn">push</span>(i);</div><div class="ca-note yw">Start waiting for right boundary</div></div>
+        <div class="ca-line"><div class="ca-code">}</div><div class="ca-note dim"></div></div>
+    </div>
+
+    <div class="callout yw">
+        <div class="callout-icon">&#9889;</div>
+        <div class="callout-body">
+            <div class="callout-title yw">Why i ≤ n and virtual height 0?</div>
+            <div class="callout-text">
+                After processing all bars, some may still be in the stack (never found a shorter bar on the right). By adding a <b>virtual bar of height 0</b> at the end, it's shorter than everything → forces all remaining bars to pop and calculate their area. <span class="gn">Elegant cleanup trick!</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║  SECTION: MASTER CHEAT SHEET                             ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="sec th-pk">
+    <div class="sec-h">
+        <div class="sec-n">&#9733;</div>
+        <div>
+            <div class="sec-t">Master Decision Cheat Sheet</div>
+            <div class="sec-sub">The complete mental framework — bookmark this</div>
+        </div>
+    </div>
+
+    <table class="cmp-table">
+        <tr>
+            <th>Question to Ask</th>
+            <th>If YES</th>
+            <th>Example</th>
+        </tr>
+        <tr>
+            <td><b>Elements expire (window)?</b></td>
+            <td><span class="cy">Use DEQUE</span></td>
+            <td>LC 239, LC 1438</td>
+        </tr>
+        <tr>
+            <td><b>No expiry, find next G/S?</b></td>
+            <td><span class="pu">Use STACK</span></td>
+            <td>LC 739, LC 496, LC 84</td>
+        </tr>
+        <tr>
+            <td><b>Need MAX?</b></td>
+            <td><span class="rd">DECREASING</span> order</td>
+            <td>LC 239 (max deque)</td>
+        </tr>
+        <tr>
+            <td><b>Need MIN?</b></td>
+            <td><span class="gn">INCREASING</span> order</td>
+            <td>LC 1438 (min deque)</td>
+        </tr>
+        <tr>
+            <td><b>Next Greater Element?</b></td>
+            <td><span class="rd">DECREASING</span> stack</td>
+            <td>LC 739, LC 496</td>
+        </tr>
+        <tr>
+            <td><b>Next Smaller / Boundaries?</b></td>
+            <td><span class="gn">INCREASING</span> stack</td>
+            <td>LC 84, LC 42</td>
+        </tr>
+        <tr>
+            <td><b>Window size given (K)?</b></td>
+            <td><b>FIXED</b>: REMOVE→EXPAND→RECORD</td>
+            <td>LC 239</td>
+        </tr>
+        <tr>
+            <td><b>Window size varies?</b></td>
+            <td><b>VARIABLE</b>: EXPAND→SHRINK→UPDATE</td>
+            <td>LC 1438</td>
+        </tr>
+    </table>
+
+    <div class="why-grid mt">
+        <div class="why-card cy-card">
+            <div class="why-label cy">INSIGHT #1</div>
+            <div class="why-title">Always Store Indices</div>
+            <div class="why-desc">
+                <span class="cy">Indices</span> give you everything: the value via <span class="gn">arr[idx]</span>, the distance via <span class="yw">curr - idx</span>, the width via <span class="rd">right - left - 1</span>, and expiry check via <span class="pu">idx &lt; L</span>.
+            </div>
+        </div>
+        <div class="why-card pu-card">
+            <div class="why-label pu">INSIGHT #2</div>
+            <div class="why-title">It's Always O(n)</div>
+            <div class="why-desc">
+                Despite the nested while loop, each element enters the structure <span class="gn">exactly once</span> and leaves <span class="rd">at most once</span>. Total operations across all iterations = <span class="cy">2n</span>. Amortized O(1) per element.
+            </div>
+        </div>
+        <div class="why-card rd-card">
+            <div class="why-label rd">INSIGHT #3</div>
+            <div class="why-title">Popped = Answered</div>
+            <div class="why-desc">
+                In stack patterns, the moment an element is <span class="rd">popped</span>, its answer is found. The <b>current element</b> is the answer (for NGE/NSE) or the <b>right boundary</b> (for histogram). Nothing more to do with it.
+            </div>
+        </div>
+        <div class="why-card gn-card">
+            <div class="why-label gn">INSIGHT #4</div>
+            <div class="why-title">The ≤ vs < Trap</div>
+            <div class="why-desc">
+                <span class="yw">pop_back while ≤</span> means equal elements also get kicked (we keep the <b>latest</b> one). Use <span class="gn">&lt;</span> if you want to keep duplicates. This matters for problems with repeated values. Think about which gives correct boundaries.
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ===== FOOTER ===== -->
+<div class="footer">
+    <div class="author">
+        <div class="avatar">AN</div>
+        <div>
+            <div class="author-name">Amaan Nirban</div>
+            <div class="author-tag">DSA Patterns for <span>FAANG</span></div>
+        </div>
+    </div>
+    <div class="cta-group">
+        <div class="cta save">Save</div>
+        <div class="cta follow">Follow +</div>
+    </div>
+</div>
+<div style="text-align:center;padding:14px 40px 20px;font-size:12px;font-weight:700;color:#444;border-top:1px solid rgba(255,255,255,0.04);">
+    &copy; 2026 Amaan Nirban. All rights reserved.
+</div>
+
+</div><!-- /page -->
+</body>
+</html>
